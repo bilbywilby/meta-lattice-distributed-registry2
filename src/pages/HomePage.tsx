@@ -1,100 +1,123 @@
-import React, { useState } from 'react';
-import { useValleyStore } from '@/store/use-valley-store';
-import { ZIP_DATA, DEFAULT_ZONE } from '@/lib/constants';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { ValleyLayout } from '@/components/layout/ValleyLayout';
-import { IntelHub, TheLoop, LocalPerks } from '@/components/ValleyModules';
-import { NeuralTicker } from '@/components/NeuralTicker';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Radio, MessageSquare, Gift } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { db } from '@/lib/db';
+import { generateSentinelIdentity } from '@/lib/crypto';
+import { useSentinelStore } from '@/store/use-sentinel-store';
+import { SentinelLayout } from '@/components/layout/SentinelLayout';
+import { SentinelInput, RegionalFeed, SystemSpecs } from '@/components/SentinelModules';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ShieldCheck, Fingerprint, Activity } from 'lucide-react';
 export function HomePage() {
-  const activeZone = useValleyStore((s) => s.activeZone);
-  const setZone = useValleyStore((s) => s.setZone);
-  const [zipInput, setZipInput] = useState('');
-  const [error, setError] = useState('');
-  const handleConnect = () => {
-    if (zipInput.length !== 5) {
-      setError('Neural Link requires 5-digit ZIP.');
-      return;
+  const isInitialized = useSentinelStore(s => s.isInitialized);
+  const setInitialized = useSentinelStore(s => s.setInitialized);
+  const setIdentity = useSentinelStore(s => s.setIdentity);
+  const activeIdentity = useSentinelStore(s => s.activeIdentity);
+  const currentView = useSentinelStore(s => s.currentView);
+  const [isBooting, setIsBooting] = useState(false);
+  const [bootProgress, setBootProgress] = useState(0);
+  const [bootStep, setBootStep] = useState('Initializing Kernel...');
+  useEffect(() => {
+    async function checkAuth() {
+      const identity = await db.identity.toCollection().first();
+      if (identity) {
+        setIdentity(identity);
+        setInitialized(true);
+      }
     }
-    const zone = ZIP_DATA[zipInput] || { ...DEFAULT_ZONE, zip: zipInput };
-    setZone(zone);
+    checkAuth();
+  }, [setIdentity, setInitialized]);
+  const handleBoot = async () => {
+    setIsBooting(true);
+    const steps = [
+      { p: 10, m: "Loading Cryptographic Drivers..." },
+      { p: 30, m: "Generating Non-Exportable ECDSA Keypair..." },
+      { p: 60, m: "Computing Node Fingerprint..." },
+      { p: 85, m: "Finalizing Privacy Mesh..." },
+      { p: 100, m: "Ready." }
+    ];
+    for (const step of steps) {
+      setBootStep(step.m);
+      setBootProgress(step.p);
+      await new Promise(r => setTimeout(r, 600 + Math.random() * 800));
+    }
+    const newIdentity = await generateSentinelIdentity();
+    await db.identity.add(newIdentity);
+    setIdentity(newIdentity);
+    setInitialized(true);
+    setIsBooting(false);
   };
-  if (!activeZone) {
+  if (!isInitialized && !isBooting) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 overflow-hidden relative">
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] z-10 pointer-events-none bg-[length:100%_2px,3px_100%]" />
-        <div className="absolute inset-0 animate-scanline bg-gradient-to-b from-transparent via-cyan-500/5 to-transparent h-1/2 w-full z-0 opacity-20" />
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="relative z-20 w-full max-w-md text-center space-y-8">
-          <div className="space-y-2">
-            <h1 className="text-5xl font-mono font-black text-white tracking-tighter">
-              THE <span className="text-neon-cyan">VALLEY</span> HUB
-            </h1>
-            <p className="text-slate-400 font-mono text-sm tracking-widest uppercase">Establish Neural Link</p>
-          </div>
-          <div className="bg-slate-900/50 border border-slate-800 p-8 rounded-2xl backdrop-blur-xl shadow-2xl relative group">
-            <div className="absolute -inset-0.5 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-1000" />
-            <div className="relative space-y-4">
-              <Input
-                type="text"
-                maxLength={5}
-                placeholder="ENTER ZIP CODE..."
-                value={zipInput}
-                onChange={(e) => {
-                  setZipInput(e.target.value.replace(/\D/g, ''));
-                  setError('');
-                }}
-                className="bg-black/50 border-slate-700 text-center text-2xl font-mono h-16 tracking-[1em] text-neon-cyan placeholder:text-slate-700 focus-visible:ring-neon-cyan"
-              />
-              {error && <p className="text-red-500 text-xs font-mono">{error}</p>}
-              <Button onClick={handleConnect} className="w-full h-12 bg-neon-cyan text-black hover:bg-white font-bold text-lg transition-all">
-                CONNECT
-              </Button>
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,243,255,0.05)_0%,transparent_70%)]" />
+        <div className="z-10 text-center space-y-8 max-w-md w-full">
+          <div className="space-y-4">
+            <div className="w-16 h-16 bg-neon-cyan/10 border border-neon-cyan/30 rounded-full flex items-center justify-center mx-auto mb-6">
+              <ShieldCheck className="w-8 h-8 text-neon-cyan animate-pulse" />
             </div>
+            <h1 className="text-4xl font-mono font-black text-white tracking-tighter">LV_HUB SENTINEL</h1>
+            <p className="text-slate-500 font-mono text-xs uppercase tracking-widest leading-relaxed">
+              Decentralized Privacy OS for the Lehigh Valley Mesh
+            </p>
           </div>
-        </motion.div>
+          <div className="p-8 bg-slate-900/50 border border-slate-800 rounded-2xl backdrop-blur-xl space-y-6">
+            <div className="text-left space-y-3">
+              <p className="text-[10px] font-mono text-slate-400 flex items-center gap-2">
+                <Fingerprint className="w-3 h-3" /> Zero-Knowledge Architecture
+              </p>
+              <p className="text-[10px] font-mono text-slate-400 flex items-center gap-2">
+                <Activity className="w-3 h-3" /> Offline-First Synchronous Relay
+              </p>
+            </div>
+            <button 
+              onClick={handleBoot}
+              className="w-full bg-neon-cyan text-black py-4 font-mono font-bold uppercase tracking-[0.2em] hover:bg-white transition-all transform hover:scale-[1.02]"
+            >
+              Initialize Node
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (isBooting) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 space-y-12">
+        <div className="w-full max-w-md space-y-4">
+          <div className="flex justify-between font-mono text-[10px] text-neon-cyan tracking-widest uppercase mb-1">
+            <span>{bootStep}</span>
+            <span>{bootProgress}%</span>
+          </div>
+          <div className="h-1 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+            <motion.div 
+              className="h-full bg-neon-cyan shadow-[0_0_10px_rgba(0,243,255,0.8)]"
+              initial={{ width: 0 }}
+              animate={{ width: `${bootProgress}%` }}
+              transition={{ duration: 0.5 }}
+            />
+          </div>
+          <div className="flex justify-between font-mono text-[8px] text-slate-600 uppercase">
+            <span>Kernel Rev: 3.4.0-sentinel</span>
+            <span>Entropy: 99.8%</span>
+          </div>
+        </div>
       </div>
     );
   }
   return (
-    <ValleyLayout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <NeuralTicker />
-        <Tabs defaultValue="intel" className="w-full">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-xl font-mono font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <div className="w-1.5 h-6 bg-neon-cyan animate-pulse" />
-              Command Center
-            </h2>
-            <TabsList className="bg-slate-900 border border-slate-800">
-              <TabsTrigger value="intel" className="data-[state=active]:bg-neon-cyan data-[state=active]:text-black">
-                <Radio className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Intel</span>
-              </TabsTrigger>
-              <TabsTrigger value="loop" className="data-[state=active]:bg-neon-cyan data-[state=active]:text-black">
-                <MessageSquare className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">The Loop</span>
-              </TabsTrigger>
-              <TabsTrigger value="perks" className="data-[state=active]:bg-neon-cyan data-[state=active]:text-black">
-                <Gift className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Perks</span>
-              </TabsTrigger>
-            </TabsList>
-          </div>
-          <AnimatePresence mode="wait">
-            <div className="py-8 md:py-10 lg:py-12">
-              <TabsContent value="intel">
-                <IntelHub />
-              </TabsContent>
-              <TabsContent value="loop">
-                <TheLoop />
-              </TabsContent>
-              <TabsContent value="perks">
-                <LocalPerks />
-              </TabsContent>
-            </div>
-          </AnimatePresence>
-        </Tabs>
-      </div>
-    </ValleyLayout>
+    <SentinelLayout>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentView}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.2 }}
+        >
+          {currentView === 'input' && <SentinelInput />}
+          {currentView === 'feed' && <RegionalFeed />}
+          {currentView === 'system' && <SystemSpecs />}
+        </motion.div>
+      </AnimatePresence>
+    </SentinelLayout>
   );
 }

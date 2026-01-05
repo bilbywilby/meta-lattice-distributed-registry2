@@ -3,65 +3,32 @@ export interface ApiResponse<T = unknown> {
   data?: T;
   error?: string;
 }
-export type ZoneColor = 'cyan' | 'magenta' | 'lime' | 'amber';
-export interface ValleyZone {
-  id: string;
-  city: string;
-  zip: string;
-  color: ZoneColor;
-  streets: string[];
+export type SentinelStatus = 'local' | 'queued' | 'sent' | 'failed';
+export interface SentinelIdentity {
+  id: string; // 12-char derived Node ID
+  publicKey: string; // Exported SPKI string
+  createdAt: number;
 }
-export interface IntelItem {
+export interface SentinelReport {
   id: string;
-  category: 'URGENT' | 'SITREP' | 'INTEL' | 'EVENT';
+  createdAt: number;
+  status: SentinelStatus;
   title: string;
-  summary: string;
-  timestamp: number;
+  body: string;
   tags: string[];
-  zoneId: string;
+  locationHash: string; // Jittered location hash
+  retryCount: number;
 }
-export interface SocialPost {
+export interface OutboxEntry {
   id: string;
-  author: string;
-  content: string;
-  location: string;
-  timestamp: number;
-  upvotes: number;
-  isLocal: boolean;
+  opType: 'create' | 'update' | 'delete';
+  payload: any;
+  retryCount: number;
+  lastAttempt: number;
 }
-export interface Perk {
-  id: string;
-  vendor: string;
-  offer: string;
-  cost: number;
-  category: 'FOOD' | 'GEAR' | 'ACCESS';
-  zoneId: string;
-}
-export interface SystemLog {
-  id: string;
-  type: 'SYSTEM' | 'REWARD' | 'INTEL' | 'SOCIAL' | 'ERROR';
-  message: string;
-  timestamp: number;
-}
-export interface UserProfile {
-  activeZone: ValleyZone | null;
-  points: number;
-  hasOnboarded: boolean;
-}
-export interface CreatePostRequest {
-  content: string;
-  location: string;
-  isLocal: boolean;
-}
-export interface CreateIntelRequest {
-  category: IntelItem['category'];
-  title: string;
-  summary: string;
-  tags: string[];
-  zoneId: string;
-}
-export interface PointTransaction {
-  amount: number;
-  reason: string;
-  timestamp: number;
+export interface SystemStats {
+  outboxCount: number;
+  isOnline: boolean;
+  totalReports: number;
+  lastSync: number | null;
 }
