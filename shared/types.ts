@@ -39,3 +39,50 @@ export interface SystemStats {
   totalReports: number;
   lastSync: number | null;
 }
+// Legacy / Worker Integration Types
+export interface RegistryItem {
+  id: string;
+  name: string;
+  type: string;
+  tags: string[];
+  metadata: Record<string, any>;
+  createdAt: number;
+}
+export interface IntelItem {
+  id: string;
+  category: "INTEL" | "ALERT" | "INFO";
+  title: string;
+  summary: string;
+  timestamp: number;
+  tags: string[];
+  zoneId: string;
+}
+export interface SocialPost {
+  id: string;
+  author: string;
+  content: string;
+  location: string;
+  timestamp: number;
+  upvotes: number;
+  isLocal: boolean;
+}
+export interface Perk {
+  id: string;
+  vendor: string;
+  offer: string;
+  cost: number;
+  category: "FOOD" | "RETAIL" | "SERVICE";
+  zoneId: string;
+}
+export interface CreatePostRequest {
+  content: string;
+  location?: string;
+  isLocal?: boolean;
+}
+export interface CreateIntelRequest {
+  title: string;
+  summary: string;
+  category: IntelItem["category"];
+  tags: string[];
+  zoneId: string;
+}

@@ -7,11 +7,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { db } from '@/lib/db';
 import { jitterLocation } from '@/lib/crypto';
 import { useSentinelStore } from '@/store/use-sentinel-store';
-import { useSentinelEngine } from '@/hooks/use-sentinel-engine';
-import { MOCK_PEER_REPORTS } from '@/lib/constants';
 import {
   ShieldCheck, Wifi, WifiOff, Database, Send, MapPin,
-  RefreshCw, Terminal, Trash2, Lock, Cpu, Eye, EyeOff, Activity
+  RefreshCw, Terminal, Trash2, Lock, Cpu, Eye, EyeOff, Activity, Fingerprint
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -126,13 +124,17 @@ export function SentinelInput() {
 function LocalHistory() {
   const [reports, setReports] = useState<any[]>([]);
   useEffect(() => {
+    let active = true;
     const fetch = async () => {
       const data = await db.reports.orderBy('createdAt').reverse().toArray();
-      setReports(data);
+      if (active) setReports(data);
     };
     fetch();
     const interval = setInterval(fetch, 2000);
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
   if (reports.length === 0) {
     return (
@@ -243,14 +245,15 @@ export function RegionalFeed() {
   );
 }
 export function SystemSpecs() {
-  const isOnline = useSentinelStore(s => s.syncStatus !== 'error');
-  const isSyncing = useSentinelStore(s => s.syncStatus === 'syncing');
-  const logs = useSentinelStore(s => s.systemLogs);
+  const syncStatus = useSentinelStore(s => s.syncStatus);
+  const systemLogs = useSentinelStore(s => s.systemLogs);
   const clearLogs = useSentinelStore(s => s.clearLogs);
   const activeIdentity = useSentinelStore(s => s.activeIdentity);
   const pendingCount = useSentinelStore(s => s.pendingPacketCount);
   const securityMasks = useSentinelStore(s => s.securityMasks);
   const toggleSecurityMask = useSentinelStore(s => s.toggleSecurityMask);
+  const isOnline = syncStatus !== 'error';
+  const isSyncing = syncStatus === 'syncing';
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -271,13 +274,13 @@ export function SystemSpecs() {
           </CardHeader>
           <CardContent className="p-0">
             <ScrollArea className="h-[440px] p-5 bg-black/20">
-              {logs.length === 0 ? (
+              {systemLogs.length === 0 ? (
                 <div className="text-[10px] text-slate-800 italic uppercase tracking-widest py-4">System buffer is currently empty...</div>
               ) : (
                 <div className="space-y-2">
-                  {logs.map((log, i) => (
+                  {systemLogs.map((log, i) => (
                     <div key={i} className="text-[10px] leading-tight text-slate-400 group flex items-start gap-2">
-                      <span className="text-neon-cyan opacity-30 group-hover:opacity-100 transition-opacity">{'>'}</span> 
+                      <span className="text-neon-cyan opacity-30 group-hover:opacity-100 transition-opacity">{'>'}</span>
                       <span className="group-hover:text-white transition-colors">{log}</span>
                     </div>
                   ))}
@@ -290,19 +293,19 @@ export function SystemSpecs() {
           <Card className="bg-slate-900/40 border-slate-800 shadow-glow shadow-neon-cyan/5">
             <CardHeader className="pb-4"><CardTitle className="text-[11px] text-slate-500 uppercase font-black tracking-widest flex items-center gap-2"><ShieldCheck className="w-4 h-4" /> Security Ops</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <SecurityToggle 
-                label="User-Agent Spoofing" 
-                active={securityMasks.uaSpoofing} 
+              <SecurityToggle
+                label="User-Agent Spoofing"
+                active={securityMasks.uaSpoofing}
                 onClick={() => toggleSecurityMask('uaSpoofing')}
               />
-              <SecurityToggle 
-                label="IP Masking Chain" 
-                active={securityMasks.ipMasking} 
+              <SecurityToggle
+                label="IP Masking Chain"
+                active={securityMasks.ipMasking}
                 onClick={() => toggleSecurityMask('ipMasking')}
               />
-              <SecurityToggle 
-                label="Anti-Fingerprint" 
-                active={securityMasks.antiFingerprint} 
+              <SecurityToggle
+                label="Anti-Fingerprint"
+                active={securityMasks.antiFingerprint}
                 onClick={() => toggleSecurityMask('antiFingerprint')}
               />
             </CardContent>
@@ -347,7 +350,7 @@ function StatBlock({ label, value, sub, icon }: any) {
 }
 function SecurityToggle({ label, active, onClick }: any) {
   return (
-    <button 
+    <button
       onClick={onClick}
       className="w-full flex items-center justify-between p-3 rounded-lg bg-black/40 border border-slate-800 hover:border-neon-cyan/30 transition-all group"
     >

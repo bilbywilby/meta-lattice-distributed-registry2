@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useSentinelStore } from '@/store/use-sentinel-store';
 import { useSentinelEngine } from '@/hooks/use-sentinel-engine';
 import { OpsLog } from '@/components/OpsLog';
+import { NeuralTicker } from '@/components/NeuralTicker';
 import {
   Wifi, WifiOff, RefreshCw, Fingerprint,
   Database, LayoutGrid, Settings, Menu, X, Clock, Trash2, ShieldAlert
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +26,7 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
   const activeIdentity = useSentinelStore(s => s.activeIdentity);
   const pendingCount = useSentinelStore(s => s.pendingPacketCount);
   const resetSystem = useSentinelStore(s => s.resetSystem);
-  const { isOnline, isSyncing } = useSentinelEngine();
+  const { isOnline } = useSentinelEngine();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const NavItem = ({ view, icon: Icon, label }: any) => (
     <button
@@ -47,7 +47,7 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
       {/* Background Visual Layer */}
       <div className="fixed inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.02),rgba(0,255,0,0.01),rgba(0,0,255,0.02))] z-50 pointer-events-none bg-[length:100%_2px,3px_100%]" />
       <div className="fixed inset-0 animate-scanline bg-gradient-to-b from-transparent via-neon-cyan/5 to-transparent h-1/2 w-full z-40 opacity-10 pointer-events-none" />
-      <header className="h-16 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30 px-4 flex items-center justify-between">
+      <header className="h-16 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md sticky top-0 z-[60] px-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" className="md:hidden text-slate-400" onClick={() => setMobileMenuOpen(true)}>
             <Menu className="w-5 h-5" />
@@ -74,7 +74,7 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="flex h-[calc(100vh-64px)] overflow-hidden">
-        <aside className="hidden md:flex w-64 border-r border-slate-800 flex-col bg-slate-950/50 backdrop-blur-sm">
+        <aside className="hidden md:flex w-64 border-r border-slate-800 flex-col bg-slate-950/50 backdrop-blur-sm z-30">
           <div className="p-4 text-[10px] text-slate-600 uppercase tracking-[0.2em] border-b border-slate-900 font-bold">Navigation</div>
           <NavItem view="input" icon={LayoutGrid} label="Broadcast Node" />
           <NavItem view="feed" icon={Database} label="Regional Relay" />
@@ -86,9 +86,9 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
                 <span className={pendingCount > 0 ? "text-neon-amber" : "text-neon-lime"}>{pendingCount}</span>
               </div>
               <div className="h-1 bg-slate-800 rounded-full overflow-hidden">
-                <div 
-                  className={cn("h-full transition-all duration-500", pendingCount > 0 ? "bg-neon-amber" : "bg-neon-lime")} 
-                  style={{ width: `${Math.min(100, (pendingCount / 20) * 100)}%` }} 
+                <div
+                  className={cn("h-full transition-all duration-500", pendingCount > 0 ? "bg-neon-amber" : "bg-neon-lime")}
+                  style={{ width: `${Math.min(100, (pendingCount / 20) * 100)}%` }}
                 />
               </div>
             </div>
@@ -116,7 +116,7 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-[60] bg-slate-950 p-6 flex flex-col gap-8 md:hidden overflow-y-auto">
+          <div className="fixed inset-0 z-[70] bg-slate-950 p-6 flex flex-col gap-8 md:hidden overflow-y-auto">
             <div className="flex justify-between items-center border-b border-slate-800 pb-4">
               <div className="font-mono font-bold text-neon-cyan tracking-widest">MENU_ROOT</div>
               <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(false)} className="text-slate-400"><X className="w-6 h-6" /></Button>
@@ -128,7 +128,8 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         )}
-        <main className="flex-1 overflow-y-auto custom-scrollbar relative">
+        <main className="flex-1 overflow-y-auto custom-scrollbar relative z-20">
+          <NeuralTicker />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="py-8 md:py-10 lg:py-12">
               {children}
