@@ -3,30 +3,6 @@
 @tailwind utilities;
 @layer base {
   :root {
-    /* Core Colors */
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --border: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --input: 0 0% 89.8%;
-    --radius: 0.5rem;
-    --glow-color: #00f3ff;
-  }
-  .dark {
     --background: 222 47% 4%;
     --foreground: 0 0% 98%;
     --primary: 0 0% 98%;
@@ -34,10 +10,10 @@
     --muted: 0 0% 14.9%;
     --muted-foreground: 0 0% 63.9%;
     --border: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --card: 0 0% 3.9%;
+    --ring: 180 100% 50%;
+    --card: 222 47% 2%;
     --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
+    --popover: 222 47% 2%;
     --popover-foreground: 0 0% 98%;
     --secondary: 0 0% 14.9%;
     --secondary-foreground: 0 0% 98%;
@@ -46,61 +22,60 @@
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
     --input: 0 0% 14.9%;
+    --radius: 0rem;
     --glow-color: #00f3ff;
   }
   * {
     @apply border-border;
   }
-  html {
-    scroll-behavior: smooth;
+  html, body, #root {
+    height: 100%;
+    @apply bg-slate-950 text-slate-200 overflow-hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  body {
-    @apply bg-background text-foreground;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-    text-rendering: optimizeLegibility;
-  }
 }
 @layer components {
-  /* Button System */
-  .btn {
-    @apply inline-flex items-center justify-center px-4 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50;
+  .shadow-glow {
+    box-shadow: 0 0 15px -2px var(--glow-color);
   }
-  .btn-gradient {
-    @apply btn text-white shadow-glow hover:scale-105 active:scale-95;
-    background: linear-gradient(135deg, #00f3ff 0%, #00aaff 100%);
-  }
-  /* Text System */
-  .text-gradient {
-    background: linear-gradient(90deg, #00f3ff 0%, #00aaff 50%, #00ff41 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  /* Glass Morphism */
-  .glass {
-    @apply bg-white/10 backdrop-blur-md border border-white/20 shadow-glass;
-  }
-  .glass-dark {
-    @apply bg-black/10 backdrop-blur-md border border-white/10 shadow-glass;
-  }
-  /* Interactive Effects */
-  .floating {
-    animation: float 2s ease-in-out infinite;
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(-4px); }
-    50% { transform: translateY(4px); }
-  }
+  /* Custom Cyber Scrollbar */
   .custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
+    width: 3px;
+    height: 3px;
   }
   .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
+    background: rgba(15, 23, 42, 0.5);
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #1e293b;
-    border-radius: 10px;
+    background: #00f3ff;
+    border-radius: 0;
   }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #00aaff;
+  }
+  /* CRT Overlay Visual FX */
+  .crt-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), 
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+    z-index: 100;
+    pointer-events: none;
+    background-size: 100% 2px, 3px 100%;
+  }
+  @keyframes scanline {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100%); }
+  }
+  .animate-scanline {
+    animation: scanline 10s linear infinite;
+  }
+}
+/* Base Utility Overrides */
+.font-mono {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
 }

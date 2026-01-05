@@ -19,17 +19,19 @@ export function usePeerDiscovery() {
   const addLog = useSentinelStore(s => s.addLog);
   const addDiscoveredPeer = useSentinelStore(s => s.addDiscoveredPeer);
   useEffect(() => {
-    const interval = setInterval(() => {
+    const interval = setInterval(async () => {
       if (Math.random() > 0.85) {
         const id = `NODE_${Math.random().toString(16).substring(2, 8).toUpperCase()}`;
-        addDiscoveredPeer({
+        const peer = {
           id,
           signalStrength: Math.random(),
           lastSeen: Date.now()
-        });
-        addLog(`Mesh Discovery: Handshake initiated with peer ${id}.`);
+        };
+        await db.peers.put(peer);
+        addDiscoveredPeer(peer);
+        addLog(`Mesh Discovery: Handshake with peer ${id} via regional relay.`);
       }
-    }, 15000);
+    }, 20000);
     return () => clearInterval(interval);
   }, [addLog, addDiscoveredPeer]);
 }
@@ -37,53 +39,51 @@ export function useSentinelEngine() {
   const isOnline = useOnlineStatus();
   const addLog = useSentinelStore(s => s.addLog);
   const setPendingCount = useSentinelStore(s => s.setPendingCount);
-  const [isSyncing, setIsSyncing] = useState(false);
+  const setSyncStatus = useSentinelStore(s => s.setSyncStatus);
+  const syncStatus = useSentinelStore(s => s.syncStatus);
   usePeerDiscovery();
-  // Update pending outbox count
   useEffect(() => {
     const updateCount = async () => {
       const count = await db.outbox.count();
       setPendingCount(count);
     };
     updateCount();
-    const interval = setInterval(updateCount, 3000);
+    const interval = setInterval(updateCount, 2000);
     return () => clearInterval(interval);
   }, [setPendingCount]);
   const processOutbox = useCallback(async () => {
-    if (!isOnline || isSyncing) return;
+    if (!isOnline || syncStatus === 'syncing') return;
     const entries = await db.outbox.limit(5).toArray();
-    if (entries.length === 0) return;
-    setIsSyncing(true);
-    addLog(`Initiating Municipal Proxy sync for ${entries.length} packets...`);
-    for (const entry of entries) {
-      try {
-        await new Promise(r => setTimeout(r, 1200)); // Network latency sim
-        await db.reports.update(entry.payload.id, { status: 'sent' });
-        await db.outbox.delete(entry.id);
-        addLog(`Packet ${entry.id.substring(0, 8)} transmitted successfully.`);
-      } catch (err) {
-        const nextRetry = entry.retryCount + 1;
-        if (nextRetry >= 5) {
-          await db.reports.update(entry.payload.id, { status: 'failed' });
-          await db.outbox.delete(entry.id);
-          addLog(`CRITICAL: Packet ${entry.id.substring(0, 8)} dropped after 5 attempts.`);
-        } else {
-          await db.outbox.update(entry.id, {
-            retryCount: nextRetry,
-            lastAttempt: Date.now()
-          });
-        }
-      }
+    if (entries.length === 0) {
+      setSyncStatus('idle');
+      return;
     }
-    setIsSyncing(false);
-  }, [isOnline, isSyncing, addLog]);
+    setSyncStatus('syncing');
+    addLog(`Sync Engine: Transmitting ${entries.length} packet batch to municipal uplink...`);
+    try {
+      await db.transaction('rw', [db.reports, db.outbox], async () => {
+        for (const entry of entries) {
+          // Mock latency for each packet
+          await new Promise(r => setTimeout(r, 800)); 
+          await db.reports.update(entry.payload.id, { status: 'sent' });
+          await db.outbox.delete(entry.id);
+          addLog(`Sync: Packet ${entry.id.substring(0, 8)} finalized and transmitted.`);
+        }
+      });
+      setSyncStatus('idle');
+    } catch (err) {
+      console.error('Sync Error:', err);
+      setSyncStatus('error');
+      addLog(`Sync Error: Transmit failure. Requeuing batch for next cycle.`);
+    }
+  }, [isOnline, syncStatus, addLog, setSyncStatus]);
   useEffect(() => {
-    const syncInterval = setInterval(processOutbox, 8000);
+    const syncInterval = setInterval(processOutbox, 10000);
     const pruneInterval = setInterval(pruneOldReports, 60000);
     return () => {
       clearInterval(syncInterval);
       clearInterval(pruneInterval);
     };
   }, [processOutbox]);
-  return { isSyncing, isOnline };
+  return { isSyncing: syncStatus === 'syncing', isOnline };
 }
