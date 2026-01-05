@@ -1,4 +1,59 @@
-import type { SentinelReport } from "@shared/types";
+import type { SentinelReport, IntelItem, Perk } from "@shared/types";
+/**
+ * INITIAL_INTEL
+ * Seed data for the intelligence registry.
+ */
+export const INITIAL_INTEL: IntelItem[] = [
+  {
+    id: "intel_bth_01",
+    category: "ALERT",
+    title: "Relay Node Desync",
+    summary: "South Side mesh relays reporting clock drift. Potential temporal anomaly or packet injection detected near the Steel Stacks.",
+    timestamp: Date.now() - 1000 * 60 * 120,
+    tags: ["BETHLEHEM", "INFRASTRUCTURE"],
+    zoneId: "LOC_A1B2C3D4"
+  },
+  {
+    id: "intel_atn_05",
+    category: "INTEL",
+    title: "Synthwave Signal Peak",
+    summary: "High-frequency radio burst localized near Hamilton District. Signal pattern matches known LV_HUB handshake protocols.",
+    timestamp: Date.now() - 1000 * 60 * 45,
+    tags: ["ALLENTOWN", "SIGNALS"],
+    zoneId: "LOC_E5F6G7H8"
+  },
+  {
+    id: "intel_est_09",
+    category: "INFO",
+    title: "Riverside Node Stable",
+    summary: "Easton waterfront node has reached 99.9% uptime. Latency reduced by 12ms for local peer discovery.",
+    timestamp: Date.now() - 1000 * 60 * 300,
+    tags: ["EASTON", "STABILITY"],
+    zoneId: "LOC_I9J0K1L2"
+  }
+];
+/**
+ * LOCAL_PERKS
+ * Baseline mesh rewards for node maintenance.
+ */
+export const LOCAL_PERKS: Perk[] = [
+  {
+    id: "perk_coffee_01",
+    vendor: "CyberBrew Bethlehem",
+    offer: "Free Overclock Espresso",
+    cost: 50,
+    category: "FOOD",
+    zoneId: "LOC_A1B2C3D4"
+  },
+  {
+    id: "perk_repair_02",
+    vendor: "Hamilton Hardware",
+    offer: "15% off Solder & Flux",
+    cost: 120,
+    category: "SERVICE",
+    zoneId: "LOC_E5F6G7H8"
+  }
+];
 /**
  * NODE_ZONES mapping
  * Uses privacy-jittered location hashes as keys for regional context.
