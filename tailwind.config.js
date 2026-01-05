@@ -54,6 +54,7 @@ export default {
   		boxShadow: {
   			soft: '0 2px 15px -3px rgba(0, 0, 0, 0.07), 0 10px 20px -2px rgba(0, 0, 0, 0.04)',
   			glow: '0 0 15px -2px var(--glow-color)',
+        primary: '0 4px 14px 0 rgba(0, 0, 0, 0.1)',
   			glass: '0 8px 32px 0 rgba(0, 0, 0, 0.37)'
   		},
       keyframes: {

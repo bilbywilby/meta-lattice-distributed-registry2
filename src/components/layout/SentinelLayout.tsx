@@ -7,6 +7,7 @@ import {
   Database, LayoutGrid, Settings, Menu, X, Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 export function SentinelLayout({ children }: { children: React.ReactNode }) {
   const currentView = useSentinelStore(s => s.currentView);

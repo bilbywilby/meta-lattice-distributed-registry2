@@ -68,10 +68,10 @@ export function SentinelInput() {
             <Send className="w-5 h-5" /> BROADCAST_NODE
           </CardTitle>
           <div className="flex flex-col items-end gap-1">
-            <span className="text-[8px] font-mono text-slate-500 uppercase tracking-widest">Signal Quality</span>
+            <span className="text-[8px] font-mono text-slate-500 uppercase tracking-widest font-bold">Signal Quality</span>
             <div className="w-24 h-1 bg-slate-800 rounded-full overflow-hidden">
-              <motion.div 
-                className="h-full bg-neon-cyan" 
+              <motion.div
+                className="h-full bg-neon-cyan"
                 animate={{ width: `${signalStability * 100}%` }}
                 transition={{ duration: 0.1 }}
               />
@@ -81,18 +81,18 @@ export function SentinelInput() {
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <label className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Signal Header</label>
-              <Input {...register('title')} placeholder="REPORT TITLE..." className="bg-black/50 border-slate-700 font-mono text-neon-cyan" />
+              <label className="text-[10px] font-mono text-slate-400 uppercase tracking-widest font-bold">Signal Header</label>
+              <Input {...register('title')} placeholder="REPORT TITLE..." className="bg-black/50 border-slate-700 font-mono text-neon-cyan placeholder:text-slate-700" />
               {errors.title && <p className="text-red-500 text-[10px] font-mono">{(errors.title as any).message}</p>}
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Data Payload</label>
-              <Textarea {...register('body')} placeholder="DETAILED INTEL..." className="bg-black/50 border-slate-700 font-mono text-neon-cyan min-h-[120px]" />
+              <label className="text-[10px] font-mono text-slate-400 uppercase tracking-widest font-bold">Data Payload</label>
+              <Textarea {...register('body')} placeholder="DETAILED INTEL..." className="bg-black/50 border-slate-700 font-mono text-neon-cyan min-h-[120px] placeholder:text-slate-700" />
               {errors.body && <p className="text-red-500 text-[10px] font-mono">{(errors.body as any).message}</p>}
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Proximity Anchor</label>
-              <Input {...register('location')} placeholder="STREET / LANDMARK..." className="bg-black/50 border-slate-700 font-mono text-neon-cyan" />
+              <label className="text-[10px] font-mono text-slate-400 uppercase tracking-widest font-bold">Proximity Anchor</label>
+              <Input {...register('location')} placeholder="STREET / LANDMARK..." className="bg-black/50 border-slate-700 font-mono text-neon-cyan placeholder:text-slate-700" />
               {errors.location && <p className="text-red-500 text-[10px] font-mono">{(errors.location as any).message}</p>}
             </div>
             <div className="pt-4 flex items-center justify-between">
@@ -100,9 +100,9 @@ export function SentinelInput() {
                 <Lock className="w-3 h-3 text-neon-lime" />
                 <span>Zero-Knowledge Encryption Active</span>
               </div>
-              <Button 
-                type="submit" 
-                className="bg-neon-cyan text-black hover:bg-white font-bold px-8"
+              <Button
+                type="submit"
+                className="bg-neon-cyan text-black hover:bg-white font-bold px-8 shadow-glow"
                 disabled={signalStability < 0.4}
               >
                 {signalStability < 0.4 ? "SIGNAL_LOST" : "ENQUEUE"}
@@ -185,20 +185,30 @@ export function RegionalFeed() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {peers.map((peer) => (
           <Card key={peer.id} className="bg-slate-900/40 border-slate-800 relative overflow-hidden group">
-            {!peer.isDecrypted && (
-              <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-10 flex flex-col items-center justify-center p-4 text-center">
-                <Lock className="w-8 h-8 text-neon-amber mb-2" />
-                <p className="text-[10px] font-mono text-neon-amber uppercase tracking-widest mb-4">Encrypted Packet</p>
-                <Button 
-                  onClick={() => handleDecrypt(peer.id)}
-                  disabled={decryptingId === peer.id}
-                  variant="outline" 
-                  className="border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black font-mono text-[9px] tracking-widest uppercase h-8"
+            <AnimatePresence>
+              {!peer.isDecrypted && (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="absolute inset-0 bg-black/60 backdrop-blur-sm z-10 flex flex-col items-center justify-center p-4 text-center"
                 >
-                  {decryptingId === peer.id ? "DECRYPTING..." : "BRUTE_FORCE"}
-                </Button>
-              </div>
-            )}
+                  <Lock className="w-8 h-8 text-neon-amber mb-2" />
+                  <p className="text-[10px] font-mono text-neon-amber uppercase tracking-widest mb-4">Encrypted Packet</p>
+                  <Button
+                    onClick={() => handleDecrypt(peer.id)}
+                    disabled={decryptingId === peer.id}
+                    variant="outline"
+                    className={cn(
+                      "border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black font-mono text-[9px] tracking-widest uppercase h-8 transition-all",
+                      decryptingId === peer.id && "animate-pulse shadow-glow"
+                    )}
+                  >
+                    {decryptingId === peer.id ? "DECRYPTING..." : "BRUTE_FORCE"}
+                  </Button>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <CardHeader className="p-4 border-b border-slate-800/50">
               <div className="flex justify-between items-center mb-1">
                 <span className="text-[10px] font-mono text-neon-cyan">{peer.senderId}</span>
@@ -268,7 +278,7 @@ export function SystemSpecs() {
         </Card>
         <div className="space-y-4">
           <Card className="bg-slate-900/50 border-slate-800">
-            <CardHeader><CardTitle className="text-xs text-slate-500 uppercase">Security Ops</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-xs text-slate-500 uppercase font-bold">Security Ops</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <SecurityToggle label="User-Agent Spoofing" active />
               <SecurityToggle label="IP Masking (Proxy Chain)" active />
@@ -286,7 +296,7 @@ function StatBlock({ label, value, sub, icon }: any) {
       <CardContent className="p-4 flex items-center gap-4">
         <div className="p-2 bg-black/50 rounded border border-slate-800">{icon}</div>
         <div>
-          <div className="text-[10px] font-mono text-slate-500 uppercase">{label}</div>
+          <div className="text-[10px] font-mono text-slate-500 uppercase font-bold">{label}</div>
           <div className="text-lg font-mono font-bold text-white leading-none mb-1">{value}</div>
           <div className="text-[9px] font-mono text-slate-600 uppercase">{sub}</div>
         </div>
@@ -297,7 +307,7 @@ function StatBlock({ label, value, sub, icon }: any) {
 function SecurityToggle({ label, active }: any) {
   return (
     <div className="flex items-center justify-between p-2 rounded bg-black/30 border border-slate-800">
-      <span className="text-[10px] font-mono text-slate-400">{label}</span>
+      <span className="text-[10px] font-mono text-slate-400 font-bold">{label}</span>
       <Badge className={active ? "bg-neon-lime/20 text-neon-lime border-neon-lime/30" : "bg-red-500/20 text-red-500 border-red-500/30"}>
         {active ? "ACTIVE" : "INACTIVE"}
       </Badge>
