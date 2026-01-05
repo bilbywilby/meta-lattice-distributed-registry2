@@ -81,7 +81,8 @@ function runSetupCommands() {
     "bun add react-syntax-highlighter@^15.5.0",
     "bun add lucide-react framer-motion zustand date-fns sonner vaul clsx tailwind-merge react-fast-marquee dexie uuid",
     "bun add react-fast-marquee",
-    "bun add dexie uuid"
+    "bun add dexie uuid",
+    "bun add @tanstack/react-query"
 ];
     
     if (commands.length === 0) {
