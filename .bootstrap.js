@@ -82,7 +82,8 @@ function runSetupCommands() {
     "bun add lucide-react framer-motion zustand date-fns sonner vaul clsx tailwind-merge react-fast-marquee dexie uuid",
     "bun add react-fast-marquee",
     "bun add dexie uuid",
-    "bun add @tanstack/react-query"
+    "bun add @tanstack/react-query",
+    "bun add react-swipeable"
 ];
     
     if (commands.length === 0) {
