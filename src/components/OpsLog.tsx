@@ -1,0 +1,57 @@
+import React, { useEffect, useRef } from 'react';
+import { useSentinelStore } from '@/store/use-sentinel-store';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Terminal, Trash2, Clock } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+export function OpsLog() {
+  const systemLogs = useSentinelStore(s => s.systemLogs);
+  const clearLogs = useSentinelStore(s => s.clearLogs);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [systemLogs]);
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="outline" size="icon" className="bg-slate-900 border-slate-800 text-slate-400 hover:text-neon-cyan h-8 w-8">
+          <Terminal className="w-4 h-4" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="bg-slate-950 border-slate-800 w-full sm:max-w-md p-0">
+        <SheetHeader className="p-6 border-b border-slate-800 flex flex-row items-center justify-between">
+          <SheetTitle className="text-white font-mono flex items-center gap-2">
+            <Terminal className="w-4 h-4 text-neon-cyan" /> KERNEL_LOG.DAT
+          </SheetTitle>
+          <Button variant="ghost" size="icon" onClick={clearLogs} className="text-slate-500 hover:text-red-500">
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </SheetHeader>
+        <ScrollArea className="h-[calc(100vh-80px)] p-6">
+          <div className="space-y-4">
+            {systemLogs.map((log, i) => (
+              <div key={i} className="font-mono text-[11px] leading-tight space-y-1 group border-l border-slate-800 pl-3">
+                <div className="text-slate-400">
+                  <span className="text-neon-cyan/50 mr-2">{'>'}</span>
+                  {log}
+                </div>
+              </div>
+            ))}
+            {systemLogs.length === 0 && (
+              <p className="text-center py-12 text-slate-700 font-mono text-xs uppercase italic">Log Buffer Empty</p>
+            )}
+            <div ref={scrollRef} />
+          </div>
+        </ScrollArea>
+      </SheetContent>
+    </Sheet>
+  );
+}

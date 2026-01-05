@@ -77,14 +77,7 @@ function updateWranglerJsonc() {
 }
 
 function runSetupCommands() {
-    const commands = [
-    "bun add react-syntax-highlighter@^15.5.0",
-    "bun add lucide-react framer-motion zustand date-fns sonner vaul clsx tailwind-merge react-fast-marquee dexie uuid",
-    "bun add react-fast-marquee",
-    "bun add dexie uuid",
-    "bun add @tanstack/react-query",
-    "bun add react-swipeable"
-];
+    const commands = [];
     
     if (commands.length === 0) {
         console.log('⊘ No setup commands to run');
