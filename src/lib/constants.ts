@@ -1,86 +1,43 @@
-import { ValleyZone, IntelItem, Perk } from "@shared/types";
-export const ZIP_DATA: Record<string, ValleyZone> = {
-  "18015": {
-    id: "bethlehem-south",
-    city: "Bethlehem",
-    zip: "18015",
-    color: "cyan",
-    streets: ["4th Street", "Wyandotte", "Broadway", "Packer Ave"]
-  },
-  "18101": {
-    id: "allentown-center",
-    city: "Allentown",
-    zip: "18101",
-    color: "magenta",
-    streets: ["Hamilton St", "7th Street", "Linden St", "MLK Drive"]
-  },
-  "18042": {
-    id: "easton-center",
-    city: "Easton",
-    zip: "18042",
-    color: "lime",
-    streets: ["Northampton St", "Centre Square", "Third St", "Larry Holmes Dr"]
-  }
+import type { SentinelReport } from "@shared/types";
+/**
+ * NODE_ZONES mapping
+ * Uses privacy-jittered location hashes as keys for regional context.
+ */
+export const NODE_ZONES: Record<string, { city: string; label: string }> = {
+  "LOC_A1B2C3D4": { city: "Bethlehem", label: "South Side Mesh" },
+  "LOC_E5F6G7H8": { city: "Allentown", label: "Center City Hub" },
+  "LOC_I9J0K1L2": { city: "Easton", label: "Riverside Node" },
 };
-export const DEFAULT_ZONE: ValleyZone = {
-  id: "lv-global",
-  city: "Lehigh Valley",
-  zip: "18000",
-  color: "amber",
-  streets: ["Route 22", "I-78", "MacArthur Rd"]
-};
-export const INITIAL_INTEL: IntelItem[] = [
+/**
+ * MOCK_PEER_REPORTS
+ * Simulated signals from nearby mesh nodes.
+ */
+export const MOCK_PEER_REPORTS: SentinelReport[] = [
   {
-    id: "i1",
-    category: "URGENT",
-    title: "Grid Fluctuation: Route 22",
-    summary: "Heavy traffic congestion near Airport Rd exit. Expect 20m delays in neural transmission.",
-    timestamp: Date.now() - 1000 * 60 * 15,
-    tags: ["traffic", "infrastructure"],
-    zoneId: "lv-global"
+    id: "sig_8f2a1b9c",
+    title: "Congestion Alert",
+    body: "Heavy packet loss detected near 4th St. Relay buffer saturated.",
+    createdAt: Date.now() - 1000 * 60 * 5,
+    status: "sent",
+    tags: ["TRAFFIC"],
+    locationHash: "LOC_A1B2C3D4",
+    retryCount: 0,
+    senderId: "NODE_76A2B1",
+    isDecrypted: false
   },
   {
-    id: "i2",
-    category: "EVENT",
-    title: "Musikfest Neural Link",
-    summary: "Public hotspots established across North Side Bethlehem. Free bandwidth for all registered nodes.",
-    timestamp: Date.now() - 1000 * 60 * 120,
-    tags: ["event", "community"],
-    zoneId: "bethlehem-south"
-  },
-  {
-    id: "i3",
-    category: "INTEL",
-    title: "Center City Hub Expansion",
-    summary: "New residential nodes coming online in Allentown. Real estate values projected to spike.",
-    timestamp: Date.now() - 1000 * 60 * 400,
-    tags: ["realestate", "dev"],
-    zoneId: "allentown-center"
+    id: "sig_3d4e5f6g",
+    title: "Public Uplink Available",
+    body: "Unsecured municipal proxy detected in Lehigh Gap. Bandwidth: 10Gbps.",
+    createdAt: Date.now() - 1000 * 60 * 15,
+    status: "sent",
+    tags: ["INFRASTRUCTURE"],
+    locationHash: "LOC_E5F6G7H8",
+    retryCount: 0,
+    senderId: "NODE_88C1X9",
+    isDecrypted: false
   }
 ];
-export const LOCAL_PERKS: Perk[] = [
-  {
-    id: "p1",
-    vendor: "The Cup",
-    offer: "Free Overclocked Espresso",
-    cost: 50,
-    category: "FOOD",
-    zoneId: "bethlehem-south"
-  },
-  {
-    id: "p2",
-    vendor: "Strange Brew",
-    offer: "BOGO Neural Stimulants",
-    cost: 30,
-    category: "FOOD",
-    zoneId: "allentown-center"
-  },
-  {
-    id: "p3",
-    vendor: "Crayola Factory",
-    offer: "Exclusive Spectrum Pass",
-    cost: 100,
-    category: "ACCESS",
-    zoneId: "easton-center"
-  }
-];
+export const MOCK_USERS = [{ id: 'u1', name: 'Admin' }];
+export const MOCK_CHATS = [];
+export const MOCK_CHAT_MESSAGES = [];

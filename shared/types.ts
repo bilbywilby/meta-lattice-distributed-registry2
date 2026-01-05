@@ -18,6 +18,13 @@ export interface SentinelReport {
   tags: string[];
   locationHash: string; // Jittered location hash
   retryCount: number;
+  senderId?: string; // Node ID of the sender for peer reports
+  isDecrypted?: boolean; // Decryption state for UI
+}
+export interface SentinelPeer {
+  id: string;
+  signalStrength: number; // 0.0 to 1.0
+  lastSeen: number;
 }
 export interface OutboxEntry {
   id: string;

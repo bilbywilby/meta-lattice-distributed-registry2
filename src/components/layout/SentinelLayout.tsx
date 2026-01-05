@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSentinelStore } from '@/store/use-sentinel-store';
 import { useSentinelEngine } from '@/hooks/use-sentinel-engine';
-import { 
-  Wifi, WifiOff, RefreshCw, Fingerprint, 
-  Database, LayoutGrid, Settings, Menu, X
+import { OpsLog } from '@/components/OpsLog';
+import {
+  Wifi, WifiOff, RefreshCw, Fingerprint,
+  Database, LayoutGrid, Settings, Menu, X, Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -11,15 +12,16 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
   const currentView = useSentinelStore(s => s.currentView);
   const setView = useSentinelStore(s => s.setView);
   const activeIdentity = useSentinelStore(s => s.activeIdentity);
+  const pendingCount = useSentinelStore(s => s.pendingPacketCount);
   const { isOnline, isSyncing } = useSentinelEngine();
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const NavItem = ({ view, icon: Icon, label }: any) => (
     <button
       onClick={() => { setView(view); setMobileMenuOpen(false); }}
       className={cn(
         "flex items-center gap-3 px-4 py-3 font-mono text-[10px] uppercase tracking-widest transition-all",
-        currentView === view 
-          ? "bg-neon-cyan/10 text-neon-cyan border-r-2 border-neon-cyan" 
+        currentView === view
+          ? "bg-neon-cyan/10 text-neon-cyan border-r-2 border-neon-cyan"
           : "text-slate-500 hover:text-slate-300"
       )}
     >
@@ -43,9 +45,11 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
             <h1 className="font-mono font-black text-xl tracking-tighter text-white">SENTINEL_OS</h1>
           </div>
         </div>
-        <div className="flex items-center gap-6">
-          <div className="hidden sm:flex items-center gap-4 font-mono text-[10px] tracking-widest">
+        <div className="flex items-center gap-4">
+          <SystemClock />
+          <div className="hidden sm:flex items-center gap-4 font-mono text-[10px] tracking-widest mr-4">
             <div className="flex items-center gap-2">
+              <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse shadow-sm", pendingCount > 0 ? "bg-neon-amber" : "bg-neon-lime")} />
               <Fingerprint className="w-3 h-3 text-slate-500" />
               <span className="text-slate-500">{activeIdentity?.id}</span>
             </div>
@@ -60,6 +64,7 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
               </div>
             )}
           </div>
+          <OpsLog />
         </div>
       </header>
       <div className="flex h-[calc(100vh-64px)] overflow-hidden">
@@ -69,11 +74,17 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
           <NavItem view="input" icon={LayoutGrid} label="Sentinel Input" />
           <NavItem view="feed" icon={Database} label="Regional Feed" />
           <NavItem view="system" icon={Settings} label="System Specs" />
-          <div className="mt-auto p-4">
+          <div className="mt-auto p-4 space-y-4">
+             {pendingCount > 0 && (
+              <div className="p-3 bg-neon-amber/5 border border-neon-amber/20 rounded flex items-center justify-between">
+                <div className="text-[9px] font-mono text-neon-amber uppercase tracking-tighter">Sync Queue</div>
+                <Badge className="bg-neon-amber text-black text-[9px] px-1 h-4">{pendingCount}</Badge>
+              </div>
+            )}
             <div className="p-3 bg-slate-900/50 border border-slate-800 rounded">
-              <div className="text-[9px] font-mono text-slate-500 uppercase mb-2">Memory Utilization</div>
+              <div className="text-[9px] font-mono text-slate-500 uppercase mb-2">Neural Utilization</div>
               <div className="h-1 bg-slate-800 rounded-full overflow-hidden">
-                <div className="h-full bg-neon-cyan w-[24%]" />
+                <div className="h-full bg-neon-cyan w-[38%]" />
               </div>
             </div>
           </div>
@@ -101,6 +112,19 @@ export function SentinelLayout({ children }: { children: React.ReactNode }) {
           </div>
         </main>
       </div>
+    </div>
+  );
+}
+function SystemClock() {
+  const [time, setTime] = useState(new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="hidden lg:flex items-center gap-2 px-3 py-1 bg-slate-900 border border-slate-800 rounded font-mono text-[10px] text-slate-400">
+      <Clock className="w-3 h-3 text-neon-cyan" />
+      <span>{time.toLocaleTimeString([], { hour12: false })}</span>
     </div>
   );
 }
