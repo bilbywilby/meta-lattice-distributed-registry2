@@ -1,9 +1,30 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
-import { IntelEntity, PostEntity, PerkEntity } from "./entities";
+import { IntelEntity, PostEntity, PerkEntity, ReportEntity } from "./entities";
 import { ok, bad, notFound } from './core-utils';
-import type { CreatePostRequest, CreateIntelRequest } from "@shared/types";
+import type { CreatePostRequest, CreateIntelRequest, SentinelReport } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
+  // MESH REPORT ROUTES
+  app.get('/api/reports/feed', async (c) => {
+    const cursor = c.req.query('cursor');
+    const limit = c.req.query('limit');
+    const result = await ReportEntity.list(c.env, cursor ?? null, limit ? Number(limit) : 50);
+    // Sort by timestamp desc since IndexedEntity list order is by ID/Index order
+    const sortedItems = [...result.items].sort((a, b) => b.createdAt - a.createdAt);
+    return ok(c, { ...result, items: sortedItems });
+  });
+  app.post('/api/reports/uplink', async (c) => {
+    const body = await c.req.json() as SentinelReport;
+    if (!body.id || !body.title || !body.body) {
+      return bad(c, 'Invalid signal payload: Missing required integrity fields');
+    }
+    const report = await ReportEntity.create(c.env, {
+      ...body,
+      status: 'sent', // Mark as sent when it reaches the global uplink
+      createdAt: body.createdAt || Date.now()
+    });
+    return ok(c, report);
+  });
   // INTEL ROUTES
   app.get('/api/intel', async (c) => {
     await IntelEntity.ensureSeed(c.env);
@@ -42,9 +63,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const id = c.req.param('id');
     const perk = new PerkEntity(c.env, id);
     if (!await perk.exists()) return notFound(c, 'Perk not found');
-    const data = await perk.getState();
-    // Logic for validation would go here (e.g. checking user points via a UserEntity)
-    // For Phase 2 we assume validation is handled by the frontend store points check
     return ok(c, { success: true, code: Math.random().toString(36).substring(2, 8).toUpperCase() });
   });
 }

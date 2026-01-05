@@ -4,9 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { v4 as uuidv4 } from 'uuid';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import { db } from '@/lib/db';
 import { jitterLocation } from '@/lib/crypto';
 import { useSentinelStore } from '@/store/use-sentinel-store';
+import { api } from '@/lib/api-client';
 import {
   ShieldCheck, Wifi, WifiOff, Database, Send, MapPin,
   RefreshCw, Terminal, Trash2, Lock, Cpu, Eye, EyeOff, Activity, Fingerprint
@@ -18,7 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { MOCK_PEER_REPORTS } from '../../shared/mock-data';
+import type { SentinelReport, ApiResponse } from '@shared/types';
 const reportSchema = z.object({
   title: z.string().min(3, "Header too short"),
   body: z.string().min(10, "Payload requires more entropy"),
@@ -173,75 +175,103 @@ function LocalHistory() {
   );
 }
 export function RegionalFeed() {
-  const [peers, setPeers] = useState(MOCK_PEER_REPORTS.map(p => ({ ...p, isDecrypted: false })));
+  const [decryptedIds, setDecryptedIds] = useState<Set<string>>(new Set());
   const [decryptingId, setDecryptingId] = useState<string | null>(null);
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey: ['regional-feed'],
+    queryFn: () => api<{ items: SentinelReport[]; next: string | null }>('/api/reports/feed'),
+    refetchInterval: 30000, // Poll every 30s
+  });
   const handleDecrypt = async (id: string) => {
     setDecryptingId(id);
-    await new Promise(r => setTimeout(r, 1500));
-    setPeers(prev => prev.map(p => p.id === id ? { ...p, isDecrypted: true } : p));
+    await new Promise(r => setTimeout(r, 1200));
+    setDecryptedIds(prev => new Set(prev).add(id));
     setDecryptingId(null);
   };
+  const reports = data?.items || [];
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between border-b border-slate-800 pb-6">
         <div>
-          <h2 className="text-xl font-mono font-black text-white uppercase tracking-tighter">Intercepted Mesh Signals</h2>
-          <p className="text-[10px] font-mono text-slate-600 uppercase tracking-widest mt-1">Local Mesh Radius: 500m | Protocol: 802.11s</p>
+          <h2 className="text-xl font-mono font-black text-white uppercase tracking-tighter flex items-center gap-3">
+            Global Mesh Signals
+            {isFetching && !isLoading && <RefreshCw className="w-4 h-4 text-neon-cyan animate-spin" />}
+          </h2>
+          <p className="text-[10px] font-mono text-slate-600 uppercase tracking-widest mt-1">
+            Intercepting Regional Uplinks | Latency: 42ms | Layer: 7
+          </p>
         </div>
         <div className="p-3 bg-neon-cyan/5 rounded-full border border-neon-cyan/20">
           <Cpu className="w-6 h-6 text-neon-cyan animate-pulse shadow-glow" />
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {peers.map((peer) => (
-          <Card key={peer.id} className="bg-slate-900/40 border-slate-800 relative overflow-hidden group shadow-glow shadow-white/0 hover:shadow-neon-cyan/5 transition-all">
-            <AnimatePresence>
-              {!peer.isDecrypted && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="absolute inset-0 bg-black/80 backdrop-blur-md z-10 flex flex-col items-center justify-center p-6 text-center border border-neon-amber/20"
-                >
-                  <Lock className="w-10 h-10 text-neon-amber mb-3" />
-                  <p className="text-[10px] font-mono text-neon-amber uppercase tracking-[0.3em] font-black mb-6">Encrypted Signal</p>
-                  <Button
-                    onClick={() => handleDecrypt(peer.id)}
-                    disabled={decryptingId === peer.id}
-                    className={cn(
-                      "bg-transparent border border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black font-mono text-[10px] tracking-widest uppercase h-10 px-6 transition-all",
-                      decryptingId === peer.id && "animate-pulse shadow-glow"
-                    )}
-                  >
-                    {decryptingId === peer.id ? "BRUTE_FORCE..." : "DECRYPT"}
-                  </Button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <CardHeader className="p-5 border-b border-slate-800/50">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-[10px] font-mono text-neon-cyan font-black">{peer.senderId}</span>
-                <span className="text-[9px] font-mono text-slate-700 uppercase font-bold">{new Date(peer.createdAt).toLocaleTimeString()}</span>
-              </div>
-              <CardTitle className="text-sm font-mono text-white group-hover:text-neon-cyan transition-colors uppercase font-black tracking-tight">
-                {peer.isDecrypted ? peer.title : "**********"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-5">
-              <p className="text-[11px] font-mono text-slate-400 line-clamp-3 mb-6 leading-relaxed">
-                {peer.isDecrypted ? peer.body : "DATA_STREAM_CORRUPTED: UNABLE TO RENDER ENCRYPTED PAYLOAD AT CURRENT KERNEL LEVEL"}
-              </p>
-              <div className="flex items-center gap-2">
-                {peer.tags.map(tag => (
-                  <Badge key={tag} className="bg-slate-800 text-slate-500 border-none text-[8px] font-mono font-bold px-2 py-0">
-                    {peer.isDecrypted ? tag : "???"}
-                  </Badge>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="h-48 bg-slate-900/40 animate-pulse border border-slate-800 rounded-xl" />
+          ))}
+        </div>
+      ) : reports.length === 0 ? (
+        <div className="text-center py-24 border border-dashed border-slate-800 rounded-xl">
+          <Activity className="w-12 h-12 text-slate-800 mx-auto mb-4" />
+          <p className="text-xs font-mono text-slate-600 uppercase tracking-widest">No Signals Intercepted in Current Radius</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {reports.map((peer) => {
+            const isDecrypted = decryptedIds.has(peer.id);
+            return (
+              <Card key={peer.id} className="bg-slate-900/40 border-slate-800 relative overflow-hidden group shadow-glow shadow-white/0 hover:shadow-neon-cyan/5 transition-all">
+                <AnimatePresence>
+                  {!isDecrypted && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="absolute inset-0 bg-black/80 backdrop-blur-md z-10 flex flex-col items-center justify-center p-6 text-center border border-neon-amber/20"
+                    >
+                      <Lock className="w-10 h-10 text-neon-amber mb-3" />
+                      <p className="text-[10px] font-mono text-neon-amber uppercase tracking-[0.3em] font-black mb-6">Encrypted Signal</p>
+                      <Button
+                        onClick={() => handleDecrypt(peer.id)}
+                        disabled={decryptingId === peer.id}
+                        className={cn(
+                          "bg-transparent border border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black font-mono text-[10px] tracking-widest uppercase h-10 px-6 transition-all",
+                          decryptingId === peer.id && "animate-pulse shadow-glow"
+                        )}
+                      >
+                        {decryptingId === peer.id ? "BRUTE_FORCE..." : "DECRYPT"}
+                      </Button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                <CardHeader className="p-5 border-b border-slate-800/50">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-[10px] font-mono text-neon-cyan font-black truncate max-w-[120px]">{peer.senderId || 'ANON_NODE'}</span>
+                    <span className="text-[9px] font-mono text-slate-700 uppercase font-bold">{new Date(peer.createdAt).toLocaleTimeString()}</span>
+                  </div>
+                  <CardTitle className="text-sm font-mono text-white group-hover:text-neon-cyan transition-colors uppercase font-black tracking-tight">
+                    {isDecrypted ? peer.title : "**********"}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-5">
+                  <p className="text-[11px] font-mono text-slate-400 line-clamp-3 mb-6 leading-relaxed">
+                    {isDecrypted ? peer.body : "DATA_STREAM_CORRUPTED: UNABLE TO RENDER ENCRYPTED PAYLOAD AT CURRENT KERNEL LEVEL"}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {isDecrypted && peer.tags?.map(tag => (
+                      <Badge key={tag} className="bg-slate-800 text-slate-500 border-none text-[8px] font-mono font-bold px-2 py-0 uppercase">
+                        {tag}
+                      </Badge>
+                    ))}
+                    {!isDecrypted && <Badge className="bg-slate-800 text-slate-700 border-none text-[8px] font-mono px-2 py-0">UNKNOWN</Badge>}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

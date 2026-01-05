@@ -9,6 +9,7 @@ interface SecurityMasks {
 interface SentinelState {
   activeIdentity: SentinelIdentity | null;
   isInitialized: boolean;
+  isOnline: boolean;
   currentView: 'input' | 'feed' | 'system';
   systemLogs: string[];
   discoveredPeers: SentinelPeer[];
@@ -17,6 +18,7 @@ interface SentinelState {
   securityMasks: SecurityMasks;
   setIdentity: (id: SentinelIdentity | null) => void;
   setInitialized: (val: boolean) => void;
+  setIsOnline: (val: boolean) => void;
   setView: (view: 'input' | 'feed' | 'system') => void;
   addLog: (msg: string) => void;
   clearLogs: () => void;
@@ -29,6 +31,7 @@ interface SentinelState {
 export const useSentinelStore = create<SentinelState>((set, get) => ({
   activeIdentity: null,
   isInitialized: false,
+  isOnline: true,
   currentView: 'input',
   systemLogs: [],
   discoveredPeers: [],
@@ -41,6 +44,7 @@ export const useSentinelStore = create<SentinelState>((set, get) => ({
   },
   setIdentity: (identity) => set({ activeIdentity: identity }),
   setInitialized: (val) => set({ isInitialized: val }),
+  setIsOnline: (val) => set({ isOnline: val }),
   setView: (view) => set({ currentView: view }),
   addLog: (msg) => set((state) => {
     const timestamp = new Date().toLocaleTimeString('en-GB', { hour12: false });
@@ -69,6 +73,7 @@ export const useSentinelStore = create<SentinelState>((set, get) => ({
     set({
       activeIdentity: null,
       isInitialized: false,
+      isOnline: true,
       currentView: 'input',
       systemLogs: [],
       discoveredPeers: [],

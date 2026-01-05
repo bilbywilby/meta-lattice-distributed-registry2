@@ -1,5 +1,5 @@
 import { IndexedEntity } from "./core-utils";
-import type { IntelItem, SocialPost, Perk } from "@shared/types";
+import type { IntelItem, SocialPost, Perk, SentinelReport } from "@shared/types";
 import { INITIAL_INTEL, LOCAL_PERKS } from "../src/lib/constants";
 export class IntelEntity extends IndexedEntity<IntelItem> {
   static readonly entityName = "intel";
@@ -40,4 +40,18 @@ export class PerkEntity extends IndexedEntity<Perk> {
     zoneId: ""
   };
   static seedData = LOCAL_PERKS;
+}
+export class ReportEntity extends IndexedEntity<SentinelReport> {
+  static readonly entityName = "sentinel_report";
+  static readonly indexName = "reports_index";
+  static readonly initialState: SentinelReport = {
+    id: "",
+    createdAt: 0,
+    status: 'sent',
+    title: "",
+    body: "",
+    tags: [],
+    locationHash: "",
+    retryCount: 0
+  };
 }
