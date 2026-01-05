@@ -1,26 +1,29 @@
 import React, { useState } from 'react';
 import { useValleyStore } from '@/store/use-valley-store';
-import { INITIAL_INTEL, LOCAL_PERKS } from '@/lib/constants';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { formatDistanceToNow } from 'date-fns';
 import { motion } from 'framer-motion';
-import { Radio, Tag, MapPin, Send, Gift, Info } from 'lucide-react';
+import { Tag, MapPin, Send, Gift, Zap } from 'lucide-react';
 import { toast } from 'sonner';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api-client';
+import type { IntelItem, SocialPost, Perk, CreatePostRequest } from '@shared/types';
 export function IntelHub() {
-  const activeZone = useValleyStore((s) => s.activeZone);
-  const intel = INITIAL_INTEL.filter(item => item.zoneId === 'lv-global' || item.zoneId === activeZone?.id);
+  const activeZoneId = useValleyStore((s) => s.activeZone?.id);
+  const { data, isLoading } = useQuery({
+    queryKey: ['intel'],
+    queryFn: () => api<{ items: IntelItem[] }>('/api/intel'),
+  });
+  const intel = data?.items.filter(item => item.zoneId === 'lv-global' || item.zoneId === activeZoneId) || [];
+  if (isLoading) return <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse">
+    {[1, 2, 3].map(i => <div key={i} className="h-48 bg-slate-900/50 rounded-xl" />)}
+  </div>;
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {intel.map((item, idx) => (
-        <motion.div
-          key={item.id}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: idx * 0.1 }}
-        >
+        <motion.div key={item.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }}>
           <Card className="bg-slate-900/50 border-slate-800 hover:border-neon-cyan/50 transition-all group overflow-hidden">
             <CardHeader className="p-4">
               <div className="flex items-center justify-between mb-2">
@@ -51,16 +54,33 @@ export function IntelHub() {
 }
 export function TheLoop() {
   const [content, setContent] = useState('');
-  const activeZone = useValleyStore((s) => s.activeZone);
-  const posts = useValleyStore((s) => s.posts);
-  const addPost = useValleyStore((s) => s.addPost);
+  const queryClient = useQueryClient();
+  const activeZoneCity = useValleyStore((s) => s.activeZone?.city);
+  const addLog = useValleyStore((s) => s.addLog);
+  const addPoints = useValleyStore((s) => s.addPoints);
+  const { data: postData } = useQuery({
+    queryKey: ['posts'],
+    queryFn: () => api<{ items: SocialPost[] }>('/api/posts'),
+  });
+  const mutation = useMutation({
+    mutationFn: (newPost: CreatePostRequest) => api<SocialPost>('/api/posts', {
+      method: 'POST',
+      body: JSON.stringify(newPost)
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      addPoints(5);
+      addLog('SOCIAL', 'Intel broadcast shared. +5 Power.');
+      toast.success('Broadcast transmitted.');
+      setContent('');
+    }
+  });
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim()) return;
-    addPost(content, activeZone?.city || 'Unknown', true);
-    setContent('');
-    toast.success('Broadcast transmitted.');
+    mutation.mutate({ content, location: activeZoneCity || 'Unknown', isLocal: true });
   };
+  const posts = postData?.items || [];
   return (
     <div className="max-w-2xl mx-auto space-y-8">
       <Card className="bg-slate-900/80 border-slate-800 backdrop-blur-xl border-dashed">
@@ -74,51 +94,50 @@ export function TheLoop() {
             />
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[10px] font-mono text-slate-500 uppercase">
-                <MapPin className="w-3 h-3" /> {activeZone?.city} // {activeZone?.streets[0]}
+                <MapPin className="w-3 h-3" /> {activeZoneCity || 'OPERATOR'}
               </div>
-              <Button type="submit" size="sm" className="bg-neon-cyan text-black font-bold">
-                <Send className="w-4 h-4 mr-2" /> SEND
+              <Button type="submit" size="sm" className="bg-neon-cyan text-black font-bold" disabled={mutation.isPending}>
+                <Send className="w-4 h-4 mr-2" /> {mutation.isPending ? 'SENDING...' : 'SEND'}
               </Button>
             </div>
           </form>
         </CardContent>
       </Card>
       <div className="space-y-4">
-        {posts.length === 0 ? (
-          <div className="text-center py-12 border border-dashed border-slate-800 rounded-2xl">
-            <p className="text-slate-600 font-mono text-xs uppercase">No local broadcasts detected</p>
-          </div>
-        ) : (
-          posts.map((post) => (
-            <motion.div key={post.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              <Card className="bg-slate-900/30 border-slate-800">
-                <CardHeader className="p-4 pb-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold text-neon-magenta">{post.author}</span>
-                    <span className="text-[10px] font-mono text-slate-600 uppercase">{formatDistanceToNow(post.timestamp)} ago</span>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <p className="text-slate-300 text-sm">{post.content}</p>
-                  <div className="mt-4 flex items-center gap-2 text-[10px] font-mono text-slate-500">
-                    <MapPin className="w-3 h-3" /> {post.location}
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          ))
-        )}
+        {posts.map((post) => (
+          <motion.div key={post.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <Card className="bg-slate-900/30 border-slate-800">
+              <CardHeader className="p-4 pb-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono font-bold text-neon-magenta">{post.author}</span>
+                  <span className="text-[10px] font-mono text-slate-600 uppercase">{formatDistanceToNow(post.timestamp)} ago</span>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 pt-0">
+                <p className="text-slate-300 text-sm">{post.content}</p>
+                <div className="mt-4 flex items-center gap-2 text-[10px] font-mono text-slate-500">
+                  <MapPin className="w-3 h-3" /> {post.location}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
       </div>
     </div>
   );
 }
 export function LocalPerks() {
-  const activeZone = useValleyStore((s) => s.activeZone);
-  const redeemPerk = useValleyStore((s) => s.redeemPerk);
+  const activeZoneId = useValleyStore((s) => s.activeZone?.id);
+  const activeZoneCity = useValleyStore((s) => s.activeZone?.city);
   const points = useValleyStore((s) => s.points);
-  const perks = LOCAL_PERKS.filter(p => p.zoneId === activeZone?.id);
-  const handleRedeem = (perk: typeof LOCAL_PERKS[0]) => {
-    const success = redeemPerk(perk.cost, perk.vendor);
+  const redeemPerkPoints = useValleyStore((s) => s.redeemPerk);
+  const { data } = useQuery({
+    queryKey: ['perks'],
+    queryFn: () => api<{ items: Perk[] }>('/api/perks'),
+  });
+  const perks = data?.items.filter(p => p.zoneId === activeZoneId) || [];
+  const handleRedeem = (perk: Perk) => {
+    const success = redeemPerkPoints(perk.cost, perk.vendor);
     if (success) {
       toast.success(`Access code sent for ${perk.vendor}`);
     } else {
@@ -129,7 +148,6 @@ export function LocalPerks() {
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {perks.map((perk) => (
         <Card key={perk.id} className="bg-slate-900 border-slate-800 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-neon-amber/5 -mr-12 -mt-12 rounded-full blur-2xl group-hover:bg-neon-amber/10 transition-all" />
           <CardHeader className="p-4">
             <div className="flex items-center justify-between">
               <Badge variant="outline" className="border-neon-amber text-neon-amber font-mono text-[10px]">
@@ -143,7 +161,7 @@ export function LocalPerks() {
             <CardDescription className="text-slate-400">{perk.offer}</CardDescription>
           </CardHeader>
           <CardContent className="p-4 pt-0">
-            <Button 
+            <Button
               onClick={() => handleRedeem(perk)}
               className="w-full bg-slate-800 hover:bg-neon-amber hover:text-black border border-slate-700 transition-all font-mono text-xs"
               disabled={points < perk.cost}
@@ -155,7 +173,7 @@ export function LocalPerks() {
       ))}
       {perks.length === 0 && (
         <div className="col-span-full py-12 text-center text-slate-600 font-mono text-xs uppercase border border-dashed border-slate-800 rounded-2xl">
-          Scanning for local vendors in {activeZone?.city}...
+          Scanning for local vendors in {activeZoneCity || 'Zone'}...
         </div>
       )}
     </div>

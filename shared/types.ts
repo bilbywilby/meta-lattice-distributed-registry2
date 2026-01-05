@@ -48,3 +48,20 @@ export interface UserProfile {
   points: number;
   hasOnboarded: boolean;
 }
+export interface CreatePostRequest {
+  content: string;
+  location: string;
+  isLocal: boolean;
+}
+export interface CreateIntelRequest {
+  category: IntelItem['category'];
+  title: string;
+  summary: string;
+  tags: string[];
+  zoneId: string;
+}
+export interface PointTransaction {
+  amount: number;
+  reason: string;
+  timestamp: number;
+}
