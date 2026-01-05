@@ -7,10 +7,10 @@ export class SentinelDatabase extends Dexie {
   peers!: Table<SentinelPeer>;
   constructor() {
     super('SentinelDB');
-    this.version(1).stores({
+    this.version(2).stores({
       identity: 'id',
       reports: 'id, createdAt, status, locationHash',
-      outbox: 'id, opType, lastAttempt',
+      outbox: 'id, opType, lastAttempt, retryCount',
       peers: 'id, lastSeen'
     });
   }

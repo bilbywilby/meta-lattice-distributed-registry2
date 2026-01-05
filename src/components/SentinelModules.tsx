@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { MOCK_PEER_REPORTS } from '../../shared/mock-data';
 const reportSchema = z.object({
   title: z.string().min(3, "Header too short"),
   body: z.string().min(10, "Payload requires more entropy"),
@@ -124,15 +125,15 @@ export function SentinelInput() {
 function LocalHistory() {
   const [reports, setReports] = useState<any[]>([]);
   useEffect(() => {
-    let active = true;
+    const activeRef = { current: true };
     const fetch = async () => {
       const data = await db.reports.orderBy('createdAt').reverse().toArray();
-      if (active) setReports(data);
+      if (activeRef.current) setReports(data);
     };
     fetch();
     const interval = setInterval(fetch, 2000);
     return () => {
-      active = false;
+      activeRef.current = false;
       clearInterval(interval);
     };
   }, []);
