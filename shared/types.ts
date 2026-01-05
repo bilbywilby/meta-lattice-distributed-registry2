@@ -3,32 +3,48 @@ export interface ApiResponse<T = unknown> {
   data?: T;
   error?: string;
 }
-export interface RegistryItem {
+export type ZoneColor = 'cyan' | 'magenta' | 'lime' | 'amber';
+export interface ValleyZone {
   id: string;
-  name: string;
-  type: string;
-  tags: string[];
-  metadata: Record<string, any>;
-  createdAt: number;
+  city: string;
+  zip: string;
+  color: ZoneColor;
+  streets: string[];
 }
-export interface CreateRegistryItemRequest {
-  name: string;
-  type: string;
-  tags?: string[];
-  metadata?: Record<string, any>;
-}
-export interface User {
+export interface IntelItem {
   id: string;
-  name: string;
-}
-export interface Chat {
-  id: string;
+  category: 'URGENT' | 'SITREP' | 'INTEL' | 'EVENT';
   title: string;
+  summary: string;
+  timestamp: number;
+  tags: string[];
+  zoneId: string;
 }
-export interface ChatMessage {
+export interface SocialPost {
   id: string;
-  chatId: string;
-  userId: string;
-  text: string;
-  ts: number;
+  author: string;
+  content: string;
+  location: string;
+  timestamp: number;
+  upvotes: number;
+  isLocal: boolean;
+}
+export interface Perk {
+  id: string;
+  vendor: string;
+  offer: string;
+  cost: number;
+  category: 'FOOD' | 'GEAR' | 'ACCESS';
+  zoneId: string;
+}
+export interface SystemLog {
+  id: string;
+  type: 'SYSTEM' | 'REWARD' | 'INTEL' | 'SOCIAL' | 'ERROR';
+  message: string;
+  timestamp: number;
+}
+export interface UserProfile {
+  activeZone: ValleyZone | null;
+  points: number;
+  hasOnboarded: boolean;
 }
