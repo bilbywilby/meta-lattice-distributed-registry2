@@ -2,7 +2,7 @@
 
 A production-ready full-stack chat application built on Cloudflare Workers. Features a React frontend with shadcn/ui, powered by a Hono-based Worker API using Durable Objects for persistent storage of users, chat boards, and messages. Includes indexed listing, pagination, CRUD operations, and seed data for quick demos.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bilbywilby/meta-lattice-distributed-registry2)
 
 ## ✨ Key Features
 
@@ -94,7 +94,7 @@ All endpoints under `/api/`:
 
 Your app deploys to `https://your-project.your-subdomain.workers.dev`.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bilbywilby/meta-lattice-distributed-registry2)
 
 ## 🔍 Project Structure
 
